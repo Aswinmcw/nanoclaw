@@ -13,9 +13,13 @@ export const CONTAINER_RUNTIME_BIN = 'docker';
 
 /** CLI args needed for the container to resolve the host gateway. */
 export function hostGatewayArgs(): string[] {
-  // On Linux, host.docker.internal isn't built-in — add it explicitly
+  // TrueNAS / Docker 29+: rootful docker run with default bridge networking
+  // tries to set net.ipv4.ip_unprivileged_port_start in the netns, which
+  // TrueNAS denies. --network=host shares the host netns and bypasses it.
+  // OneCLI's HTTPS_PROXY env points at host.docker.internal:10255 — with host
+  // network the container's loopback IS the host, so resolve that name to it.
   if (os.platform() === 'linux') {
-    return ['--add-host=host.docker.internal:host-gateway'];
+    return ['--network=host', '--add-host=host.docker.internal:127.0.0.1'];
   }
   return [];
 }
